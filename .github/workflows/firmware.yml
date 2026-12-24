@@ -1,0 +1,19 @@
+name: Firmware
+on:
+  push:
+    paths: ['firmware/**', '.github/workflows/firmware.yml']
+  workflow_dispatch:
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls $URL
+          arduino-cli core install esp32:esp32 arduino:avr --additional-urls $URL
+          arduino-cli lib install RF24
+      - run: arduino-cli compile --fqbn esp32:esp32:esp32 firmware/esp32_sender
+      - run: arduino-cli compile --fqbn esp32:esp32:esp32 firmware/esp32_receiver
+      - run: arduino-cli compile --fqbn arduino:avr:nano firmware/nano_led_driver
