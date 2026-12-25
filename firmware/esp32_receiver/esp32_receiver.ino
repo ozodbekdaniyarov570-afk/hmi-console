@@ -1,12 +1,16 @@
 /*
- * ESP32 Receiver: NRF24L01 -> UART -> Arduino Nano
+ * ESP32 Receiver: NRF24L01 -> UART -> Arduino Mega 2560 yoki Nano
  * Kutubxona: "RF24" by TMRh20. Board: ESP32 Dev Module.
  *
  * NRF24L01: VCC=3V3 (YL-105 adapter bilan: VCC=5V/VIN) +10..100uF, GND, CE=4, CSN=5, SCK=18, MOSI=23, MISO=19
- * UART:     ESP32 GPIO17 (TX2) ----------------------> Nano D2 (RX)
- *           Nano D3 (TX, 5V) --[1k]--+--> ESP32 GPIO16 (RX2)
- *                                    +--[2k]--> GND
- *           GND <-> GND (umumiy)
+ * UART - qaysi plata ishlatilsa, o'sha oyoqlarga ulang:
+ *
+ *   ESP32              MEGA 2560          NANO
+ *   GPIO17 (TX2) --->  D19 (RX1)          D2 (RX)
+ *   GPIO16 (RX2) <---  D18 (TX1)          D3 (TX)    [1k/2k bo'lgich orqali!]
+ *   GND          <-->  GND                GND
+ *
+ *   Bo'lgich: 5V TX --[1k]--+--> GPIO16,  nuqtadan --[2k]--> GND
  */
 #include <SPI.h>
 #include <RF24.h>
@@ -105,7 +109,7 @@ void loop() {
   // Nano qayta yuklansa ham holat tiklanadi
   if (haveMask && now - tUart >= 500) sendToNano();
 
-  // Nano javobini (echo) tashlab yuboramiz / sanaymiz
+  // Arduino javobini (echo) tashlab yuboramiz / sanaymiz
   static uint32_t echoBytes = 0, tEcho = 0;
   while (nano.available()) {
     nano.read();
@@ -113,7 +117,7 @@ void loop() {
   }
   if (now - tEcho >= 5000) {
     tEcho = now;
-    Serial.printf("Nano javobi: %lu bayt / 5s\n", (unsigned long)echoBytes);
+    Serial.printf("Arduino javobi: %lu bayt / 5s\n", (unsigned long)echoBytes);
     echoBytes = 0;
   }
 }
