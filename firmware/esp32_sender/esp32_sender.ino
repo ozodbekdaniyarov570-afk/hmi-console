@@ -2,7 +2,7 @@
  * ESP32 Sender/Bridge: Telefon Hotspot (UDP) -> NRF24L01
  * Kutubxona: "RF24" by TMRh20 (Library Manager). Board: ESP32 Dev Module.
  *
- * NRF24L01: VCC=3V3 (+10..100uF kondensator), GND, CE=4, CSN=5,
+ * NRF24L01: VCC=3V3 (YL-105 adapter bilan: VCC=5V/VIN) +10..100uF, GND, CE=4, CSN=5,
  *           SCK=18, MOSI=23, MISO=19
  */
 #include <WiFi.h>

@@ -2,7 +2,7 @@
  * ESP32 Receiver: NRF24L01 -> UART -> Arduino Nano
  * Kutubxona: "RF24" by TMRh20. Board: ESP32 Dev Module.
  *
- * NRF24L01: VCC=3V3 (+10..100uF), GND, CE=4, CSN=5, SCK=18, MOSI=23, MISO=19
+ * NRF24L01: VCC=3V3 (YL-105 adapter bilan: VCC=5V/VIN) +10..100uF, GND, CE=4, CSN=5, SCK=18, MOSI=23, MISO=19
  * UART:     ESP32 GPIO17 (TX2) ----------------------> Nano D2 (RX)
  *           Nano D3 (TX, 5V) --[1k]--+--> ESP32 GPIO16 (RX2)
  *                                    +--[2k]--> GND
