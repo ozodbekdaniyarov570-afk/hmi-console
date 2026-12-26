@@ -19,14 +19,11 @@
 
 const uint8_t PIN_CE = 4, PIN_CSN = 5, PIN_RX = 16, PIN_TX = 17;
 const uint8_t RF_ADDR[2][6] = {"HMI01", "HMI02"};
-const uint8_t RF_CH[2] = {76, 82};
+const uint8_t RF_CH[2] = {80, 82};
 
-struct __attribute__((packed)) RfPacket {
-  uint8_t magic;
-  uint8_t ch;
-  uint16_t seq;
-  uint32_t mask;
-};
+// Radio paketi 4 bayt: yuqori 6 bit - belgi, pastki 26 bit - LED maskasi
+const uint32_t RF_MAGIC = 0xA8000000UL;
+const uint32_t RF_MAGIC_BITS = 0xFC000000UL;
 
 RF24 radio(PIN_CE, PIN_CSN);
 HardwareSerial mega(2);
@@ -61,10 +58,8 @@ bool initRadio() {
   radio.setChannel(RF_CH[CHANNEL_ID - 1]);
   radio.setDataRate(RF24_250KBPS);
   radio.setPALevel(RF24_PA_LOW);
-  radio.setCRCLength(RF24_CRC_16);
-  radio.setAutoAck(true);
   radio.setRetries(5, 15);
-  radio.setPayloadSize(sizeof(RfPacket));
+  radio.setPayloadSize(sizeof(uint32_t));
   radio.openReadingPipe(1, RF_ADDR[CHANNEL_ID - 1]);
   radio.startListening();
   return true;
@@ -72,6 +67,7 @@ bool initRadio() {
 
 void setup() {
   Serial.begin(115200);
+  delay(1000);            // NRF quvvati barqarorlashsin
   mega.begin(9600, SERIAL_8N1, PIN_RX, PIN_TX);
   radioReady = initRadio();
   Serial.println(radioReady ? "NRF24 OK" : "NRF24 TOPILMADI");
@@ -87,10 +83,10 @@ void loop() {
     }
   } else {
     while (radio.available()) {
-      RfPacket p;
+      uint32_t p;
       radio.read(&p, sizeof(p));
-      if (p.magic != 0xA5 || p.ch != CHANNEL_ID) continue;
-      uint32_t m = p.mask & 0x03FFFFFFUL;
+      if ((p & RF_MAGIC_BITS) != RF_MAGIC) continue;
+      uint32_t m = p & 0x03FFFFFFUL;
       tRx = now;
       rfCount++;
       linkUp = true;
@@ -98,7 +94,7 @@ void loop() {
         mask = m;
         haveMask = true;
         sendToMega();
-        Serial.printf("RX seq=%u mask=0x%07lX\n", p.seq, (unsigned long)mask);
+        Serial.printf("RX mask=0x%07lX\n", (unsigned long)mask);
       }
     }
   }

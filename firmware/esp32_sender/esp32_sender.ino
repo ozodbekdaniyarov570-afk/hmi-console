@@ -20,21 +20,17 @@ const uint16_t CMD_PORT = 4211;
 
 const uint8_t PIN_CE = 4, PIN_CSN = 5;
 const uint8_t RF_ADDR[2][6] = {"HMI01", "HMI02"};  // har kanalga alohida pipe
-const uint8_t RF_CH[2] = {76, 82};                 // 2476 / 2482 MHz
+const uint8_t RF_CH[2] = {80, 82};                 // 2480 / 2482 MHz
 
-struct __attribute__((packed)) RfPacket {
-  uint8_t magic;   // 0xA5
-  uint8_t ch;
-  uint16_t seq;
-  uint32_t mask;
-};
+// Radio paketi 4 bayt: yuqori 6 bit - belgi, pastki 26 bit - LED maskasi
+const uint32_t RF_MAGIC = 0xA8000000UL;
+const uint32_t RF_MAGIC_BITS = 0xFC000000UL;
 
 RF24 radio(PIN_CE, PIN_CSN);
 WiFiUDP udp;
 char deviceId[8];
 
 uint32_t lastMask = 0;
-uint16_t lastSeq = 0;
 bool synced = false;      // ilovadan kamida bitta buyruq keldimi
 int rfState = -1;         // -1 noma'lum, 0 xato, 1 OK
 bool radioReady = false;
@@ -47,19 +43,27 @@ bool initRadio() {
   radio.setChannel(RF_CH[CHANNEL_ID - 1]);
   radio.setDataRate(RF24_250KBPS);   // klon modul ishlamasa: RF24_1MBPS (ikkala tomonda)
   radio.setPALevel(RF24_PA_LOW);     // masofa uchun RF24_PA_HIGH (quvvat barqaror bo'lsin)
-  radio.setCRCLength(RF24_CRC_16);
-  radio.setAutoAck(true);
   radio.setRetries(5, 15);
-  radio.setPayloadSize(sizeof(RfPacket));
+  radio.setPayloadSize(sizeof(uint32_t));
   radio.openWritingPipe(RF_ADDR[CHANNEL_ID - 1]);
   radio.stopListening();
   return true;
 }
 
+bool initRadio();
+
 bool rfSend() {
   if (!radioReady) return false;
-  RfPacket p = {0xA5, CHANNEL_ID, lastSeq, lastMask};
-  return radio.write(&p, sizeof(p));
+  uint32_t p = RF_MAGIC | lastMask;
+  bool sent = radio.write(&p, sizeof(p));
+  // ketma-ket xato bo'lsa (quvvat tebranishi) radioni qayta sozlaymiz
+  static uint8_t fails = 0;
+  if (sent) fails = 0;
+  else if (++fails >= 5) {
+    fails = 0;
+    radioReady = initRadio();
+  }
+  return sent;
 }
 
 // {"key":123} ko'rinishidagi musbat sonni o'qiydi
@@ -107,7 +111,6 @@ void handleCommand() {
   if (ch != CHANNEL_ID) return;
 
   lastMask = mask & 0x03FFFFFFUL;
-  lastSeq = (uint16_t)seq;
   synced = true;
   cmdCount++;
   rfState = rfSend() ? 1 : 0;
@@ -122,11 +125,13 @@ void handleCommand() {
 
 void setup() {
   Serial.begin(115200);
+  delay(1000);            // NRF quvvati barqarorlashsin
   snprintf(deviceId, sizeof(deviceId), "ESP_%d", CHANNEL_ID);
   radioReady = initRadio();
   Serial.println(radioReady ? "NRF24 OK" : "NRF24 TOPILMADI (ulanish/quvvatni tekshiring)");
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);   // UDP kechikishini kamaytiradi
+  WiFi.setTxPower(WIFI_POWER_11dBm);  // kamroq tok, NRF ga kamroq xalaqit
   WiFi.begin(WIFI_SSID, WIFI_PASS);
 }
 

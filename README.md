@@ -109,7 +109,7 @@ Har LED: chiqish -> 470 Ohm -> LED anod; katod -> GND.
 - Heartbeat (ESP -> telefon, UDP 4210, har 1.5 s): `{"t":"hb","id":"ESP_1","ip":"...","ch":1,"port":4211,"syn":0,"rf":-1}`
 - Buyruq (telefon -> ESP, UDP 4211): `{"t":"cmd","ch":1,"seq":5,"mask":33554433}`
 - Javob: `{"t":"ack","id":"ESP_1","ch":1,"seq":5,"ok":1}` (ok = receiver radio ACK berdi)
-- RF: 8 bayt `A5, ch, seq(2), mask(4)`; CH1 = "HMI01"/kanal 76, CH2 = "HMI02"/kanal 82; 250 kbps, CRC16, auto-ACK, 15 retry
+- RF: 4 bayt `0xA8000000 | mask`; CH1 = "HMI01"/kanal 80, CH2 = "HMI02"/kanal 82; 250 kbps, CRC16, auto-ACK, 15 retry
 - UART 9600: `AA 55 b0 b1 b2 b3 crc8(0x07)`; b0 - kichik bayt
 
 Aloqa uzilsa LEDlar oxirgi holatda qoladi. UDP va RF shifrlanmagan: hotspotga kuchli parol qo'ying.
