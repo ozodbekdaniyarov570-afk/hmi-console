@@ -13,6 +13,7 @@ const uint8_t LED_COUNT = 26;
 const uint32_t READY_MASK = 1UL << 25;   // READY doim yoniq
 
 uint32_t currentMask = READY_MASK;
+uint32_t rxBytes = 0, okFrames = 0, tStatus = 0;
 
 uint8_t crc8(const uint8_t* d, uint8_t len) {
   uint8_t c = 0;
@@ -59,6 +60,7 @@ void handleByte(uint8_t b) {
         Serial.println(m, HEX);
       }
       currentMask = m;
+      okFrames++;
       writeLeds(currentMask);
       {
         uint8_t echo[7] = {0xAA, 0x55, data[0], data[1], data[2], data[3], b};
@@ -72,10 +74,23 @@ void setup() {
   for (uint8_t i = 0; i < LED_COUNT; i++) pinMode(FIRST_PIN + i, OUTPUT);
   Serial.begin(115200);
   Serial1.begin(9600);
+  Serial.println(F("[MEGA] tayyor"));
   selfTest();
 }
 
 void loop() {
-  while (Serial1.available()) handleByte((uint8_t)Serial1.read());
+  while (Serial1.available()) {
+    rxBytes++;
+    handleByte((uint8_t)Serial1.read());
+  }
+  if (millis() - tStatus >= 2000) {
+    tStatus = millis();
+    Serial.print(F("[MEGA] esp_dan_bayt="));
+    Serial.print(rxBytes);
+    Serial.print(F(" togri_paket="));
+    Serial.print(okFrames);
+    Serial.print(F(" mask=0x"));
+    Serial.println(currentMask, HEX);
+  }
   if (Serial.available() && Serial.read() == 't') selfTest();
 }

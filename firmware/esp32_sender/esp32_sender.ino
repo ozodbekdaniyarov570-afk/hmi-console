@@ -40,6 +40,7 @@ int rfState = -1;         // -1 noma'lum, 0 xato, 1 OK
 bool radioReady = false;
 uint32_t tHeartbeat = 0, tRepeat = 0, tReconnect = 0, tRadio = 0;
 bool udpOpen = false;
+uint32_t cmdCount = 0, tStatus = 0;
 
 bool initRadio() {
   if (!radio.begin() || !radio.isChipConnected()) return false;
@@ -108,6 +109,7 @@ void handleCommand() {
   lastMask = mask & 0x03FFFFFFUL;
   lastSeq = (uint16_t)seq;
   synced = true;
+  cmdCount++;
   rfState = rfSend() ? 1 : 0;
   tRepeat = millis();
 
@@ -130,6 +132,14 @@ void setup() {
 
 void loop() {
   uint32_t now = millis();
+
+  if (now - tStatus >= 2000) {
+    tStatus = now;
+    Serial.printf("[SENDER] NRF=%s WIFI=%s telefondan_buyruq=%lu mask=0x%07lX receiver=%s\n",
+                  radioReady ? "OK" : "YOQ", WiFi.status() == WL_CONNECTED ? "OK" : "YOQ",
+                  (unsigned long)cmdCount, (unsigned long)lastMask,
+                  rfState == 1 ? "JAVOB BERDI" : rfState == 0 ? "JAVOB YOQ" : "?");
+  }
 
   if (!radioReady && now - tRadio > 2000) {
     tRadio = now;

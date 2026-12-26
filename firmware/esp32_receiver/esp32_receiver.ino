@@ -29,13 +29,14 @@ struct __attribute__((packed)) RfPacket {
 };
 
 RF24 radio(PIN_CE, PIN_CSN);
-HardwareSerial nano(2);
+HardwareSerial mega(2);
 
 uint32_t mask = 0;
 bool haveMask = false, radioReady = false, linkUp = false;
 uint32_t tRx = 0, tUart = 0, tRadio = 0;
+uint32_t rfCount = 0, echoBytes = 0, tStatus = 0;
 
-// CRC-8, polinom 0x07 (Nano bilan bir xil)
+// CRC-8, polinom 0x07 (Mega bilan bir xil)
 uint8_t crc8(const uint8_t* d, uint8_t len) {
   uint8_t c = 0;
   while (len--) {
@@ -46,12 +47,12 @@ uint8_t crc8(const uint8_t* d, uint8_t len) {
 }
 
 // Paket: AA 55 b0 b1 b2 b3 crc   (b0 = mask ning kichik bayti)
-void sendToNano() {
+void sendToMega() {
   uint8_t f[7] = {0xAA, 0x55,
                   (uint8_t)mask, (uint8_t)(mask >> 8),
                   (uint8_t)(mask >> 16), (uint8_t)(mask >> 24), 0};
   f[6] = crc8(f + 2, 4);
-  nano.write(f, sizeof(f));
+  mega.write(f, sizeof(f));
   tUart = millis();
 }
 
@@ -71,7 +72,7 @@ bool initRadio() {
 
 void setup() {
   Serial.begin(115200);
-  nano.begin(9600, SERIAL_8N1, PIN_RX, PIN_TX);
+  mega.begin(9600, SERIAL_8N1, PIN_RX, PIN_TX);
   radioReady = initRadio();
   Serial.println(radioReady ? "NRF24 OK" : "NRF24 TOPILMADI");
 }
@@ -91,11 +92,12 @@ void loop() {
       if (p.magic != 0xA5 || p.ch != CHANNEL_ID) continue;
       uint32_t m = p.mask & 0x03FFFFFFUL;
       tRx = now;
+      rfCount++;
       linkUp = true;
       if (!haveMask || m != mask) {
         mask = m;
         haveMask = true;
-        sendToNano();
+        sendToMega();
         Serial.printf("RX seq=%u mask=0x%07lX\n", p.seq, (unsigned long)mask);
       }
     }
@@ -106,18 +108,18 @@ void loop() {
     Serial.println("RF aloqa yo'q (oxirgi holat saqlanadi)");
   }
 
-  // Nano qayta yuklansa ham holat tiklanadi
-  if (haveMask && now - tUart >= 500) sendToNano();
+  // Mega qayta yuklansa ham holat tiklanadi
+  if (haveMask && now - tUart >= 500) sendToMega();
 
-  // Arduino javobini (echo) tashlab yuboramiz / sanaymiz
-  static uint32_t echoBytes = 0, tEcho = 0;
-  while (nano.available()) {
-    nano.read();
+  while (mega.available()) {
+    mega.read();
     echoBytes++;
   }
-  if (now - tEcho >= 5000) {
-    tEcho = now;
-    Serial.printf("Arduino javobi: %lu bayt / 5s\n", (unsigned long)echoBytes);
+  if (now - tStatus >= 2000) {
+    tStatus = now;
+    Serial.printf("[RECEIVER] NRF=%s radio_paket=%lu mask=0x%07lX mega_javobi=%lu bayt\n",
+                  radioReady ? "OK" : "YOQ", (unsigned long)rfCount,
+                  (unsigned long)mask, (unsigned long)echoBytes);
     echoBytes = 0;
   }
 }
