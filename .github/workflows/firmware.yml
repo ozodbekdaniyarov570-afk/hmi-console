@@ -18,3 +18,4 @@ jobs:
       - run: arduino-cli compile --fqbn esp32:esp32:esp32 firmware/esp32_receiver
       - run: arduino-cli compile --fqbn arduino:avr:nano firmware/nano_led_driver
       - run: arduino-cli compile --fqbn arduino:avr:mega firmware/mega_led_driver
+      - run: arduino-cli compile --fqbn esp32:esp32:esp32 firmware/nrf_test
